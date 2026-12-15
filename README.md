@@ -85,8 +85,10 @@ scores. To enable it:
    grant execute on function public.submit_game_score(text, text, integer) to anon, authenticated;
    ```
 
-3. In Supabase, open **Project Settings → API Keys** and copy the project URL
-   and **Publishable key** (starts with `sb_publishable_`). Older projects can
+3. In Supabase, open **Project Settings → API Keys → Publishable and secret
+   API keys**. Copy the project URL and the **default Publishable key** (starts
+   with `sb_publishable_`). The **Connect** dialog also shows both values.
+   Older projects can
    use the legacy `anon` key instead; put either public key in the `apiKey`
    field below. Never use a `secret` or `service_role` key in this website.
 4. Put those values in `supabase-config.js`:
