@@ -210,7 +210,17 @@
             };
             const supabase = window.FLAPPY_SUPABASE || {};
             const supabaseUrl = typeof supabase.url === 'string' ? supabase.url.replace(/\/+$/, '') : '';
-            const supabaseAnonKey = typeof supabase.anonKey === 'string' ? supabase.anonKey : '';
+            const supabaseApiKey = typeof supabase.apiKey === 'string'
+                ? supabase.apiKey
+                : (typeof supabase.anonKey === 'string' ? supabase.anonKey : '');
+
+            function supabaseHeaders(extraHeaders = {}) {
+                const headers = { apikey: supabaseApiKey, ...extraHeaders };
+                if (supabaseApiKey.startsWith('eyJ')) {
+                    headers.Authorization = `Bearer ${supabaseApiKey}`;
+                }
+                return headers;
+            }
 
             let width = 0;
             let height = 0;
@@ -248,7 +258,7 @@
             }
 
             async function loadLeaderboard() {
-                if (!supabaseUrl || !supabaseAnonKey) {
+                if (!supabaseUrl || !supabaseApiKey) {
                     setLeaderboardStatus('Shared leaderboard setup is required (see README).');
                     return;
                 }
@@ -260,10 +270,7 @@
                 });
                 try {
                     const response = await fetch(`${supabaseUrl}/rest/v1/game_scores?${query}`, {
-                        headers: {
-                            apikey: supabaseAnonKey,
-                            Authorization: `Bearer ${supabaseAnonKey}`
-                        }
+                        headers: supabaseHeaders()
                     });
                     if (!response.ok) throw new Error(`Request failed (${response.status})`);
                     const rows = await response.json();
@@ -275,7 +282,7 @@
             }
 
             async function recordScore() {
-                if (!supabaseUrl || !supabaseAnonKey) {
+                if (!supabaseUrl || !supabaseApiKey) {
                     setLeaderboardStatus('Score not saved: finish Supabase setup in README.', true);
                     return;
                 }
@@ -283,12 +290,10 @@
                 try {
                     const response = await fetch(`${supabaseUrl}/rest/v1/rpc/submit_game_score`, {
                         method: 'POST',
-                        headers: {
-                            apikey: supabaseAnonKey,
-                            Authorization: `Bearer ${supabaseAnonKey}`,
+                        headers: supabaseHeaders({
                             'Content-Type': 'application/json',
                             Prefer: 'return=minimal'
-                        },
+                        }),
                         body: JSON.stringify({
                             p_player_name: playerName,
                             p_character_id: selectedCharacter,

@@ -85,14 +85,16 @@ scores. To enable it:
    grant execute on function public.submit_game_score(text, text, integer) to anon, authenticated;
    ```
 
-3. In Supabase, open **Project Settings → API** and copy the project URL and
-   the **anon/public** key. Do not use the `service_role` key in this website.
-4. Put those two values in `supabase-config.js`:
+3. In Supabase, open **Project Settings → API Keys** and copy the project URL
+   and **Publishable key** (starts with `sb_publishable_`). Older projects can
+   use the legacy `anon` key instead; put either public key in the `apiKey`
+   field below. Never use a `secret` or `service_role` key in this website.
+4. Put those values in `supabase-config.js`:
 
    ```js
    window.FLAPPY_SUPABASE = {
        url: 'https://YOUR-PROJECT.supabase.co',
-       anonKey: 'YOUR_SUPABASE_ANON_PUBLIC_KEY'
+       apiKey: 'sb_publishable_YOUR_KEY'
    };
    ```
 
