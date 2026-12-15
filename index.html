@@ -1,0 +1,622 @@
+<!-- ... existing code ... -->
+        /* Start Screen Prompt */
+        .start-card {
+            margin-top: 118px;
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(6px);
+            border: 3px solid #1e293b;
+            border-radius: 18px;
+            padding: 14px 18px;
+            box-shadow: 0 8px 0 #1e293b, 0 12px 24px rgba(0, 0, 0, 0.25);
+            animation: floatBounce 1.8s ease-in-out infinite;
+            max-width: 320px;
+            width: 100%;
+        }
+
+        .start-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 3px;
+        }
+
+        .start-sub {
+            font-size: 0.88rem;
+            color: #475569;
+            font-weight: 600;
+        }
+
+        .avatar-tools {
+            margin-top: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            pointer-events: auto;
+            width: 100%;
+            max-width: 320px;
+        }
+
+        .avatar-btn-row {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .photo-btn {
+            pointer-events: auto;
+            font-size: 0.8rem;
+            padding: 7px 12px;
+            background: linear-gradient(180deg, #fefce8 0%, #fef08a 100%);
+            color: #713f12;
+        }
+
+        .share-btn {
+            pointer-events: auto;
+            font-size: 0.78rem;
+            padding: 7px 12px;
+            background: linear-gradient(180deg, #dcfce7 0%, #86efac 100%);
+            color: #14532d;
+        }
+
+        .crop-controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            background: rgba(255, 255, 255, 0.92);
+            border: 2.5px solid #1e293b;
+            border-radius: 12px;
+            padding: 5px 10px;
+            box-shadow: 0 3px 0 #1e293b;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .mini-btn {
+            background: #f1f5f9;
+            border: 2px solid #1e293b;
+            border-radius: 8px;
+            width: 28px;
+            height: 26px;
+            font-family: 'Fredoka', sans-serif;
+            font-weight: 700;
+            font-size: 0.85rem;
+            color: #0f172a;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 0 #1e293b;
+        }
+
+        .mini-btn:active {
+            transform: translateY(2px);
+            box-shadow: none;
+        }
+
+        .drop-hint {
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: #ffffff;
+            text-shadow: 0 1px 3px rgba(15, 23, 42, 0.85);
+        }
+
+        .drag-active {
+            outline: 4px dashed #fde047;
+            outline-offset: -8px;
+        }
+
+        .toast-msg {
+            position: absolute;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e293b;
+            color: #fef08a;
+            border: 2px solid #fbbf24;
+            border-radius: 12px;
+            padding: 7px 14px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            z-index: 30;
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+            pointer-events: none;
+            white-space: nowrap;
+            transition: opacity 0.25s ease;
+        }
+
+        .gameover-actions {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+<!-- ... existing code ... -->
+            <!-- Start Screen Overlay -->
+            <div id="start-screen" class="overlay">
+                <div class="start-card">
+                    <div class="start-title">FLAPPY DOY BOYZ</div>
+                    <div class="start-sub">Tap, Click, or Press Space to Flap</div>
+                </div>
+
+                <div class="avatar-tools">
+                    <div class="avatar-btn-row">
+                        <button id="change-photo-start" class="arcade-btn photo-btn" type="button">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                <polyline points="21 15 16 10 5 21"></polyline>
+                            </svg>
+                            Upload Her Photo
+                        </button>
+                        <button id="download-html-start" class="arcade-btn share-btn" type="button">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="7 10 12 15 17 10"></polyline>
+                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                            </svg>
+                            Download Shareable HTML
+                        </button>
+                    </div>
+
+                    <div id="crop-controls" class="crop-controls hidden">
+                        <span>Frame:</span>
+                        <button id="zoom-out-btn" class="mini-btn" type="button" title="Zoom Out">-</button>
+                        <button id="zoom-in-btn" class="mini-btn" type="button" title="Zoom In">+</button>
+                        <button id="move-up-btn" class="mini-btn" type="button" title="Move Face Up">&uarr;</button>
+                        <button id="move-down-btn" class="mini-btn" type="button" title="Move Face Down">&darr;</button>
+                    </div>
+
+                    <div class="drop-hint">Tip: Drag &amp; drop or Paste (Ctrl+V / Cmd+V) her photo here</div>
+                </div>
+            </div>
+
+            <!-- Game Over Screen Overlay -->
+            <div id="gameover-screen" class="overlay hidden">
+<!-- ... existing code ... -->
+                <div class="gameover-actions">
+                    <button id="restart-btn" class="arcade-btn primary">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="23 4 23 10 17 10"></polyline>
+                            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                        </svg>
+                        PLAY AGAIN
+                    </button>
+                    <div class="avatar-btn-row">
+                        <button id="change-photo-over" class="arcade-btn photo-btn" type="button">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                                <circle cx="8.5" cy="8.5" r="1.5"></circle>
+                                <polyline points="21 15 16 10 5 21"></polyline>
+                            </svg>
+                            Upload Photo
+                        </button>
+                        <button id="download-html-over" class="arcade-btn share-btn" type="button">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="7 10 12 15 17 10"></polyline>
+                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                            </svg>
+                            Download Shareable HTML
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div id="toast-msg" class="toast-msg hidden"></div>
+            <input type="file" id="photo-input" accept="image/*" style="display: none;">
+        </div>
+    </div>
+<!-- ... existing code ... -->
+        const photoInput = document.getElementById('photo-input');
+        const changePhotoStartBtn = document.getElementById('change-photo-start');
+        const changePhotoOverBtn = document.getElementById('change-photo-over');
+        const downloadHtmlStartBtn = document.getElementById('download-html-start');
+        const downloadHtmlOverBtn = document.getElementById('download-html-over');
+        const cropControlsEl = document.getElementById('crop-controls');
+        const zoomInBtn = document.getElementById('zoom-in-btn');
+        const zoomOutBtn = document.getElementById('zoom-out-btn');
+        const moveUpBtn = document.getElementById('move-up-btn');
+        const moveDownBtn = document.getElementById('move-down-btn');
+        const toastMsgEl = document.getElementById('toast-msg');
+
+        const sfx = new SoundEffects();
+        const STORAGE_KEY = 'flappy_sky_high_score_v1';
+        const AVATAR_STORAGE_KEY = 'flappy_sky_avatar_v1';
+        const CROP_STORAGE_KEY = 'flappy_sky_avatar_crop_v1';
+
+        // Embedded avatar data URL (populated automatically when exporting shareable HTML)
+        const EMBEDDED_AVATAR_DATA_URL = "";
+
+        // Player Avatar Portrait Setup
+        const avatarImg = new Image();
+        let avatarLoaded = false;
+        let currentAvatarDataUrl = '';
+        let cropZoom = 1.35;      // Higher value zooms closer onto the face
+        let cropOffsetY = 0.32;   // 32% from top targets upper-center face area
+
+        function showToast(message) {
+            toastMsgEl.textContent = message;
+            toastMsgEl.classList.remove('hidden');
+            clearTimeout(showToast._timer);
+            showToast._timer = setTimeout(() => {
+                toastMsgEl.classList.add('hidden');
+            }, 2600);
+        }
+
+        function saveCropSettings() {
+            try {
+                localStorage.setItem(CROP_STORAGE_KEY, JSON.stringify({
+                    zoom: cropZoom,
+                    offsetY: cropOffsetY
+                }));
+            } catch (err) {
+                // Ignore storage quota errors
+            }
+        }
+
+        function applyAvatarDataUrl(dataUrl, shouldPersist = true) {
+            if (!dataUrl) return;
+            avatarLoaded = false;
+            avatarImg.onload = () => {
+                avatarLoaded = true;
+                currentAvatarDataUrl = dataUrl;
+                cropControlsEl.classList.remove('hidden');
+                if (shouldPersist) {
+                    try {
+                        localStorage.setItem(AVATAR_STORAGE_KEY, dataUrl);
+                    } catch (err) {
+                        // Fallback if image is very large for localStorage
+                    }
+                }
+            };
+            avatarImg.onerror = () => {
+                avatarLoaded = false;
+            };
+            avatarImg.src = dataUrl;
+        }
+
+        // Load saved crop & portrait from embedded HTML or localStorage
+        (function initSavedAvatar() {
+            try {
+                const savedCrop = JSON.parse(localStorage.getItem(CROP_STORAGE_KEY) || 'null');
+                if (savedCrop && typeof savedCrop.zoom === 'number' && typeof savedCrop.offsetY === 'number') {
+                    cropZoom = savedCrop.zoom;
+                    cropOffsetY = savedCrop.offsetY;
+                }
+            } catch (err) {
+                // Use defaults
+            }
+
+            if (EMBEDDED_AVATAR_DATA_URL && EMBEDDED_AVATAR_DATA_URL.startsWith('data:image')) {
+                applyAvatarDataUrl(EMBEDDED_AVATAR_DATA_URL, false);
+            } else {
+                try {
+                    const savedDataUrl = localStorage.getItem(AVATAR_STORAGE_KEY);
+                    if (savedDataUrl && savedDataUrl.startsWith('data:image')) {
+                        applyAvatarDataUrl(savedDataUrl, false);
+                    }
+                } catch (err) {
+                    // Use illustrated fallback portrait
+                }
+            }
+        })();
+
+        function processUploadedImageFile(file) {
+            if (!file || !file.type.startsWith('image/')) return;
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                // Downscale large mobile photos to an optimized 512px max dimension for fast rendering & clean storage
+                const tempImg = new Image();
+                tempImg.onload = () => {
+                    const maxDim = 512;
+                    let targetW = tempImg.naturalWidth;
+                    let targetH = tempImg.naturalHeight;
+                    if (targetW > maxDim || targetH > maxDim) {
+                        const ratio = maxDim / Math.max(targetW, targetH);
+                        targetW = Math.round(targetW * ratio);
+                        targetH = Math.round(targetH * ratio);
+                    }
+                    const offCanvas = document.createElement('canvas');
+                    offCanvas.width = targetW;
+                    offCanvas.height = targetH;
+                    const offCtx = offCanvas.getContext('2d');
+                    offCtx.drawImage(tempImg, 0, 0, targetW, targetH);
+
+                    const optimizedDataUrl = offCanvas.toDataURL('image/jpeg', 0.9);
+                    cropZoom = 1.35;
+                    cropOffsetY = 0.32;
+                    saveCropSettings();
+                    applyAvatarDataUrl(optimizedDataUrl, true);
+                    showToast('Photo loaded! Use Frame controls to adjust.');
+                };
+                tempImg.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function bakeCroppedAvatarDataUrl() {
+            if (!avatarLoaded || !avatarImg.naturalWidth) return '';
+            const exportSize = 256;
+            const outCanvas = document.createElement('canvas');
+            outCanvas.width = exportSize;
+            outCanvas.height = exportSize;
+            const outCtx = outCanvas.getContext('2d');
+
+            const iw = avatarImg.naturalWidth;
+            const ih = avatarImg.naturalHeight;
+            const baseSquare = Math.min(iw, ih);
+            const sSize = baseSquare / cropZoom;
+            const sx = Math.max(0, Math.min(iw - sSize, (iw - sSize) * 0.5));
+            const sy = Math.max(0, Math.min(ih - sSize, ih * cropOffsetY - sSize * 0.5));
+
+            outCtx.drawImage(avatarImg, sx, sy, sSize, sSize, 0, 0, exportSize, exportSize);
+            return outCanvas.toDataURL('image/jpeg', 0.92);
+        }
+
+        function downloadShareableHtml() {
+            const bakedAvatar = bakeCroppedAvatarDataUrl();
+            let htmlSource = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
+            // Embed the cropped Base64 portrait directly into the exported single-file HTML
+            const replacementLine = `const EMBEDDED_AVATAR_DATA_URL = ${JSON.stringify(bakedAvatar)};`;
+            htmlSource = htmlSource.replace(
+                /const EMBEDDED_AVATAR_DATA_URL = [\s\S]*?;/,
+                replacementLine
+            );
+
+            // Reset any active toast or game-over overlay state in the exported file so friends start clean
+            const blob = new Blob([htmlSource], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'index.html';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToast(bakedAvatar ? 'Downloaded index.html with her photo!' : 'Downloaded shareable index.html!');
+        }
+<!-- ... existing code ... -->
+        // Optional Photo Uploader, Drag & Drop, Paste & Framing Controls
+        function openPhotoPicker(e) {
+            e.stopPropagation();
+            photoInput.click();
+        }
+
+        changePhotoStartBtn.addEventListener('click', openPhotoPicker);
+        changePhotoOverBtn.addEventListener('click', openPhotoPicker);
+
+        downloadHtmlStartBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            downloadShareableHtml();
+        });
+
+        downloadHtmlOverBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            downloadShareableHtml();
+        });
+
+        zoomInBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            cropZoom = Math.min(2.6, +(cropZoom + 0.15).toFixed(2));
+            saveCropSettings();
+        });
+
+        zoomOutBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            cropZoom = Math.max(1.0, +(cropZoom - 0.15).toFixed(2));
+            saveCropSettings();
+        });
+
+        moveUpBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            cropOffsetY = Math.max(0.12, +(cropOffsetY - 0.04).toFixed(2));
+            saveCropSettings();
+        });
+
+        moveDownBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            cropOffsetY = Math.min(0.75, +(cropOffsetY + 0.04).toFixed(2));
+            saveCropSettings();
+        });
+
+        photoInput.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (file) processUploadedImageFile(file);
+            photoInput.value = '';
+        });
+
+        // Drag and Drop support anywhere on the game container
+        ['dragenter', 'dragover'].forEach(evtName => {
+            container.addEventListener(evtName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                container.classList.add('drag-active');
+            });
+        });
+
+        ['dragleave', 'drop'].forEach(evtName => {
+            container.addEventListener(evtName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                container.classList.remove('drag-active');
+            });
+        });
+
+        container.addEventListener('drop', (e) => {
+            const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+            if (file) processUploadedImageFile(file);
+        });
+
+        // Paste image from clipboard (Ctrl+V / Cmd+V)
+        window.addEventListener('paste', (e) => {
+            const items = e.clipboardData && e.clipboardData.items;
+            if (!items) return;
+            for (let i = 0; i < items.length; i++) {
+                if (items[i].type.indexOf('image') !== -1) {
+                    const file = items[i].getAsFile();
+                    if (file) {
+                        processUploadedImageFile(file);
+                        break;
+                    }
+                }
+            }
+        });
+<!-- ... existing code ... -->
+            // 3. Clip and Draw Cropped Headshot Portrait (or Rich Illustrated Default Portrait)
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(0, 0, r - 2, 0, Math.PI * 2);
+            ctx.clip();
+
+            if (avatarLoaded && avatarImg.naturalWidth > 0 && avatarImg.naturalHeight > 0) {
+                const iw = avatarImg.naturalWidth;
+                const ih = avatarImg.naturalHeight;
+
+                // Center-crop onto upper-center face area (adjustable with zoom & vertical offset)
+                const baseSquare = Math.min(iw, ih);
+                const sSize = baseSquare / cropZoom;
+                const sx = Math.max(0, Math.min(iw - sSize, (iw - sSize) * 0.5));
+                const sy = Math.max(0, Math.min(ih - sSize, ih * cropOffsetY - sSize * 0.5));
+
+                const drawDiameter = (r - 2) * 2;
+                ctx.drawImage(
+                    avatarImg,
+                    sx, sy, sSize, sSize,
+                    -(r - 2), -(r - 2), drawDiameter, drawDiameter
+                );
+            } else {
+                // Detailed, charming illustrated portrait matching her features
+                // Soft warm studio background
+                const bgGrad = ctx.createLinearGradient(0, -r, 0, r);
+                bgGrad.addColorStop(0, '#f5f0e6');
+                bgGrad.addColorStop(1, '#e7dec8');
+                ctx.fillStyle = bgGrad;
+                ctx.fillRect(-r, -r, r * 2, r * 2);
+
+                // Back long dark brown-black hair
+                ctx.fillStyle = '#231916';
+                ctx.beginPath();
+                ctx.ellipse(0, 3, 16.5, 20, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Dark navy top & neck
+                ctx.fillStyle = '#1e2430';
+                ctx.beginPath();
+                ctx.ellipse(0, 21, 14, 8, 0, Math.PI, 0, true);
+                ctx.fill();
+
+                ctx.fillStyle = '#e0ac8b';
+                ctx.fillRect(-4, 9, 8, 8);
+
+                // Face oval with warm natural skin tone
+                const skinGrad = ctx.createRadialGradient(-2, -1, 2, 0, 1, 13);
+                skinGrad.addColorStop(0, '#f6cbb0');
+                skinGrad.addColorStop(0.75, '#eab392');
+                skinGrad.addColorStop(1, '#d99b78');
+                ctx.fillStyle = skinGrad;
+                ctx.beginPath();
+                ctx.ellipse(0, 1, 10.5, 12.2, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Subtle forehead & cheek highlight
+                ctx.fillStyle = 'rgba(255, 245, 238, 0.38)';
+                ctx.beginPath();
+                ctx.ellipse(0, -4.5, 4.2, 2.2, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Soft rose cheek blush
+                ctx.fillStyle = 'rgba(235, 115, 115, 0.28)';
+                ctx.beginPath();
+                ctx.ellipse(-6.2, 2.6, 2.7, 1.7, 0, 0, Math.PI * 2);
+                ctx.ellipse(6.2, 2.6, 2.7, 1.7, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Delicate arched eyebrows
+                ctx.strokeStyle = '#2c1e1a';
+                ctx.lineWidth = 1.25;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(-7.2, -2.5);
+                ctx.quadraticCurveTo(-4.6, -3.7, -2.2, -2.6);
+                ctx.moveTo(2.2, -2.6);
+                ctx.quadraticCurveTo(4.6, -3.7, 7.2, -2.5);
+                ctx.stroke();
+
+                // Dark expressive eyes with catchlights
+                ctx.fillStyle = '#1c1412';
+                ctx.beginPath();
+                ctx.ellipse(-4.5, -0.3, 1.7, 1.35, 0, 0, Math.PI * 2);
+                ctx.ellipse(4.5, -0.3, 1.7, 1.35, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(-5.0, -0.7, 0.55, 0, Math.PI * 2);
+                ctx.arc(4.0, -0.7, 0.55, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Subtle nose contour
+                ctx.strokeStyle = 'rgba(168, 108, 78, 0.55)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(-1.1, 3.1);
+                ctx.quadraticCurveTo(0, 3.8, 1.1, 3.1);
+                ctx.stroke();
+
+                // Natural rose lips & gentle smile
+                ctx.fillStyle = '#d47479';
+                ctx.beginPath();
+                ctx.moveTo(-3.4, 6.4);
+                ctx.quadraticCurveTo(0, 5.4, 3.4, 6.4);
+                ctx.quadraticCurveTo(0, 8.3, -3.4, 6.4);
+                ctx.fill();
+
+                ctx.strokeStyle = '#9e474c';
+                ctx.lineWidth = 0.85;
+                ctx.beginPath();
+                ctx.moveTo(-3.3, 6.4);
+                ctx.quadraticCurveTo(0, 7.1, 3.3, 6.4);
+                ctx.stroke();
+
+                // Center-parted long dark hair framing both sides of the face
+                ctx.fillStyle = '#231916';
+                // Left hair strand
+                ctx.beginPath();
+                ctx.moveTo(0, -12.5);
+                ctx.quadraticCurveTo(-11.5, -11.5, -14.5, 4);
+                ctx.quadraticCurveTo(-15.5, 14, -12, 21);
+                ctx.lineTo(-7.5, 21);
+                ctx.quadraticCurveTo(-10.5, 10, -9.2, -1);
+                ctx.quadraticCurveTo(-8.2, -8, 0, -10.5);
+                ctx.closePath();
+                ctx.fill();
+
+                // Right hair strand
+                ctx.beginPath();
+                ctx.moveTo(0, -12.5);
+                ctx.quadraticCurveTo(11.5, -11.5, 14.5, 4);
+                ctx.quadraticCurveTo(15.5, 14, 12, 21);
+                ctx.lineTo(7.5, 21);
+                ctx.quadraticCurveTo(10.5, 10, 9.2, -1);
+                ctx.quadraticCurveTo(8.2, -8, 0, -10.5);
+                ctx.closePath();
+                ctx.fill();
+
+                // Warm chestnut sheen highlights on hair
+                ctx.strokeStyle = '#4a352d';
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.moveTo(-11.2, 2);
+                ctx.quadraticCurveTo(-12.2, 10, -10.2, 18);
+                ctx.moveTo(11.2, 2);
+                ctx.quadraticCurveTo(12.2, 10, 10.2, 18);
+                ctx.stroke();
+            }
+            ctx.restore();
+<!-- ... existing code ... -->
