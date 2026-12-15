@@ -39,6 +39,17 @@
             line-height: 1;
             text-shadow: 3px 3px 0 #1e293b, -2px -2px 0 #1e293b, 2px -2px 0 #1e293b, -2px 2px 0 #1e293b;
         }
+        #pause-btn {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            z-index: 4;
+            width: 48px;
+            height: 48px;
+            padding: 0;
+            font-size: 22px;
+            background: #fef08a;
+        }
         .overlay {
             position: absolute;
             inset: 0;
@@ -67,6 +78,25 @@
             letter-spacing: 1px;
         }
         .card p { margin: 6px 0 14px; color: #475569; font-weight: 700; }
+        .player-fields { display: grid; gap: 10px; margin: 14px 0; text-align: left; }
+        .player-fields label { display: grid; gap: 5px; color: #334155; font-size: 14px; font-weight: 800; }
+        .player-fields input, .player-fields select {
+            width: 100%;
+            min-height: 42px;
+            padding: 8px 10px;
+            border: 2px solid #334155;
+            border-radius: 9px;
+            background: white;
+            color: #0f172a;
+            font: inherit;
+        }
+        .leaderboard { margin-top: 16px; text-align: left; }
+        .leaderboard h2 { margin: 0 0 8px; text-align: center; font-size: 20px; }
+        .leaderboard ol { margin: 0; padding-left: 28px; }
+        .leaderboard li { padding: 3px 0; color: #334155; font-size: 14px; font-weight: 700; }
+        .leaderboard-status { min-height: 18px; margin: 8px 0 0 !important; font-size: 12px; }
+        .error { color: #b91c1c !important; }
+        #start-screen, #gameover-screen, #pause-screen { overflow-y: auto; padding: 18px 0 28px; }
         button {
             border: 3px solid #1e293b;
             border-radius: 12px;
@@ -88,31 +118,69 @@
     <main id="game" aria-label="Flappy Doy Boyz game">
         <canvas id="canvas"></canvas>
         <div id="score" aria-live="polite">0</div>
+        <button id="pause-btn" class="hidden" type="button" aria-label="Pause game" title="Pause game">Ⅱ</button>
 
         <section id="start-screen" class="overlay">
             <div class="card">
                 <h1>FLAPPY DOY BOYZ</h1>
                 <p>Tap, Click, or Press Space to Flap</p>
+                <div class="player-fields">
+                    <label for="player-name">Player name
+                        <input id="player-name" type="text" maxlength="20" value="Player" autocomplete="nickname">
+                    </label>
+                    <label for="character-select">Choose your character
+                        <select id="character-select">
+                            <option value="sparrow">🐦 Bird</option>
+                            <option value="chick">🐤 Chick</option>
+                            <option value="fox">🦊 Fox</option>
+                            <option value="frog">🐸 Frog</option>
+                            <option value="panda">🐼 Panda</option>
+                            <option value="monkey">🐵 Monkey</option>
+                            <option value="cat">🐱 Cat</option>
+                            <option value="dog">🐶 Dog</option>
+                            <option value="rabbit">🐰 Rabbit</option>
+                            <option value="owl">🦉 Owl</option>
+                        </select>
+                    </label>
+                </div>
                 <div class="actions">
                     <button id="start-btn" type="button">START</button>
                     <button id="photo-btn" type="button">UPLOAD PHOTO</button>
                 </div>
+                <p id="leaderboard-status-start" class="leaderboard-status" role="status"></p>
+                <section class="leaderboard" aria-labelledby="leaderboard-title-start">
+                    <h2 id="leaderboard-title-start">TOP 10 PLAYERS</h2>
+                    <ol id="leaderboard-list-start"></ol>
+                </section>
             </div>
         </section>
 
         <section id="gameover-screen" class="overlay hidden">
             <div id="gameover-card" class="card">
                 <h2>GAME OVER</h2>
-                <p>Score: <strong id="final-score">0</strong> &nbsp; Best: <strong id="best-score">0</strong></p>
+                <p><span id="final-player">Player</span> — Score: <strong id="final-score">0</strong> &nbsp; Best: <strong id="best-score">0</strong></p>
+                <p id="leaderboard-status-over" class="leaderboard-status" role="status"></p>
                 <div class="actions">
                     <button id="restart-btn" type="button">PLAY AGAIN</button>
                     <button id="photo-over-btn" type="button">CHANGE PHOTO</button>
                 </div>
+                <section class="leaderboard" aria-labelledby="leaderboard-title-over">
+                    <h2 id="leaderboard-title-over">TOP 10 PLAYERS</h2>
+                    <ol id="leaderboard-list-over"></ol>
+                </section>
+            </div>
+        </section>
+        <section id="pause-screen" class="overlay hidden">
+            <div class="card">
+                <h2>PAUSED</h2>
+                <p>Take a breather. Your run is waiting.</p>
+                <button id="resume-btn" type="button">RESUME</button>
             </div>
         </section>
         <input type="file" id="photo-input" accept="image/*">
     </main>
 
+    <script src="supabase-config.js"></script>
     <script>
         (() => {
             const canvas = document.getElementById('canvas');
@@ -124,10 +192,30 @@
             const finalScoreEl = document.getElementById('final-score');
             const bestScoreEl = document.getElementById('best-score');
             const photoInput = document.getElementById('photo-input');
+            const pauseButton = document.getElementById('pause-btn');
+            const pauseScreen = document.getElementById('pause-screen');
+            const playerNameInput = document.getElementById('player-name');
+            const characterSelect = document.getElementById('character-select');
+            const leaderboardLists = [
+                document.getElementById('leaderboard-list-start'),
+                document.getElementById('leaderboard-list-over')
+            ];
+            const leaderboardStatuses = [
+                document.getElementById('leaderboard-status-start'),
+                document.getElementById('leaderboard-status-over')
+            ];
+            const characterEmojis = {
+                sparrow: '🐦', chick: '🐤', fox: '🦊', frog: '🐸', panda: '🐼',
+                monkey: '🐵', cat: '🐱', dog: '🐶', rabbit: '🐰', owl: '🦉'
+            };
+            const supabase = window.FLAPPY_SUPABASE || {};
+            const supabaseUrl = typeof supabase.url === 'string' ? supabase.url.replace(/\/+$/, '') : '';
+            const supabaseAnonKey = typeof supabase.anonKey === 'string' ? supabase.anonKey : '';
 
             let width = 0;
             let height = 0;
             let running = false;
+            let paused = false;
             let score = 0;
             let best = Number(localStorage.getItem('flappy_doy_boyz_best') || 0);
             let bird = { x: 0, y: 0, vy: 0, r: 20 };
@@ -136,6 +224,84 @@
             let spawnTimer = 0;
             let avatar = null;
             let cloudOffset = 0;
+            let playerName = 'Player';
+            let selectedCharacter = 'sparrow';
+
+            function setLeaderboardStatus(message, isError = false) {
+                for (const status of leaderboardStatuses) {
+                    status.textContent = message;
+                    status.classList.toggle('error', isError);
+                }
+            }
+
+            function renderLeaderboard(rows) {
+                for (const list of leaderboardLists) {
+                    list.replaceChildren();
+                    rows.forEach((row, index) => {
+                        const item = document.createElement('li');
+                        const emoji = characterEmojis[row.character_id] || '🐦';
+                        item.textContent = `${emoji} ${row.player_name} — ${row.score}`;
+                        item.setAttribute('value', String(index + 1));
+                        list.appendChild(item);
+                    });
+                }
+            }
+
+            async function loadLeaderboard() {
+                if (!supabaseUrl || !supabaseAnonKey) {
+                    setLeaderboardStatus('Shared leaderboard setup is required (see README).');
+                    return;
+                }
+                setLeaderboardStatus('Loading leaderboard…');
+                const query = new URLSearchParams({
+                    select: 'player_name,character_id,score',
+                    order: 'score.desc,updated_at.asc',
+                    limit: '10'
+                });
+                try {
+                    const response = await fetch(`${supabaseUrl}/rest/v1/game_scores?${query}`, {
+                        headers: {
+                            apikey: supabaseAnonKey,
+                            Authorization: `Bearer ${supabaseAnonKey}`
+                        }
+                    });
+                    if (!response.ok) throw new Error(`Request failed (${response.status})`);
+                    const rows = await response.json();
+                    renderLeaderboard(rows);
+                    setLeaderboardStatus(rows.length ? '' : 'No scores yet. Be the first!');
+                } catch (error) {
+                    setLeaderboardStatus(`Leaderboard unavailable: ${error.message}`, true);
+                }
+            }
+
+            async function recordScore() {
+                if (!supabaseUrl || !supabaseAnonKey) {
+                    setLeaderboardStatus('Score not saved: finish Supabase setup in README.', true);
+                    return;
+                }
+                setLeaderboardStatus('Saving your score…');
+                try {
+                    const response = await fetch(`${supabaseUrl}/rest/v1/rpc/submit_game_score`, {
+                        method: 'POST',
+                        headers: {
+                            apikey: supabaseAnonKey,
+                            Authorization: `Bearer ${supabaseAnonKey}`,
+                            'Content-Type': 'application/json',
+                            Prefer: 'return=minimal'
+                        },
+                        body: JSON.stringify({
+                            p_player_name: playerName,
+                            p_character_id: selectedCharacter,
+                            p_score: score
+                        })
+                    });
+                    if (!response.ok) throw new Error(`Request failed (${response.status})`);
+                    setLeaderboardStatus('Score saved to the shared leaderboard.');
+                    await loadLeaderboard();
+                } catch (error) {
+                    setLeaderboardStatus(`Score could not be saved: ${error.message}`, true);
+                }
+            }
 
             function resize() {
                 const rect = game.getBoundingClientRect();
@@ -161,27 +327,57 @@
             }
 
             function start() {
+                const name = playerNameInput.value.trim();
+                if (!name) {
+                    playerNameInput.setCustomValidity('Enter a player name to start.');
+                    playerNameInput.reportValidity();
+                    return;
+                }
+                playerNameInput.setCustomValidity('');
+                playerName = name;
+                selectedCharacter = characterSelect.value;
+                localStorage.setItem('flappy_doy_boyz_name', playerName);
+                localStorage.setItem('flappy_doy_boyz_character', selectedCharacter);
                 reset();
                 running = true;
+                paused = false;
                 startScreen.classList.add('hidden');
                 gameoverScreen.classList.add('hidden');
+                pauseScreen.classList.add('hidden');
+                pauseButton.classList.remove('hidden');
+                pauseButton.textContent = 'Ⅱ';
+                pauseButton.setAttribute('aria-label', 'Pause game');
                 flap();
                 lastTime = performance.now();
             }
 
             function flap() {
-                if (!running) return;
+                if (!running || paused) return;
                 bird.vy = -430;
             }
 
             function endGame() {
                 if (!running) return;
                 running = false;
+                paused = false;
+                pauseButton.classList.add('hidden');
+                pauseScreen.classList.add('hidden');
                 best = Math.max(best, score);
                 localStorage.setItem('flappy_doy_boyz_best', String(best));
                 finalScoreEl.textContent = String(score);
                 bestScoreEl.textContent = String(best);
+                document.getElementById('final-player').textContent = playerName;
                 gameoverScreen.classList.remove('hidden');
+                void recordScore();
+            }
+
+            function togglePause() {
+                if (!running) return;
+                paused = !paused;
+                pauseScreen.classList.toggle('hidden', !paused);
+                pauseButton.textContent = paused ? '▶' : 'Ⅱ';
+                pauseButton.setAttribute('aria-label', paused ? 'Resume game' : 'Pause game');
+                if (!paused) lastTime = performance.now();
             }
 
             function spawnPipe() {
@@ -192,7 +388,7 @@
             }
 
             function update(dt) {
-                if (!running) return;
+                if (!running || paused) return;
                 bird.vy += 980 * dt;
                 bird.y += bird.vy * dt;
 
@@ -238,7 +434,7 @@
                 ctx.fillStyle = sky;
                 ctx.fillRect(0, 0, width, height);
 
-                cloudOffset = (cloudOffset + (running ? 0.15 : 0.05)) % (width + 180);
+                if (!paused) cloudOffset = (cloudOffset + (running ? 0.15 : 0.05)) % (width + 180);
                 drawCloud(width - cloudOffset - 100, height * 0.18, 1);
                 drawCloud((width - cloudOffset * 0.5 + 80) % (width + 180) - 100, height * 0.32, 0.7);
 
@@ -279,17 +475,10 @@
                     const size = bird.r * 2;
                     ctx.drawImage(avatar, -bird.r, -bird.r, size, size);
                 } else {
-                    ctx.fillStyle = '#f3d5b5';
-                    ctx.fillRect(-bird.r, -bird.r, bird.r * 2, bird.r * 2);
-                    ctx.fillStyle = '#231916';
-                    ctx.beginPath();
-                    ctx.arc(0, -5, 15, Math.PI, Math.PI * 2);
-                    ctx.fill();
-                    ctx.fillStyle = '#1e293b';
-                    ctx.beginPath();
-                    ctx.arc(-5, 1, 2, 0, Math.PI * 2);
-                    ctx.arc(5, 1, 2, 0, Math.PI * 2);
-                    ctx.fill();
+                    ctx.font = `${bird.r * 1.8}px Arial`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(characterEmojis[selectedCharacter] || '🐦', 0, 1);
                 }
                 ctx.restore();
 
@@ -325,24 +514,33 @@
             });
 
             try {
+                playerNameInput.value = localStorage.getItem('flappy_doy_boyz_name') || 'Player';
+                const savedCharacter = localStorage.getItem('flappy_doy_boyz_character');
+                if (savedCharacter && characterEmojis[savedCharacter]) characterSelect.value = savedCharacter;
                 const savedPhoto = localStorage.getItem('flappy_doy_boyz_photo');
                 if (savedPhoto) {
                     const image = new Image();
                     image.onload = () => { avatar = image; };
                     image.src = savedPhoto;
                 }
-            } catch (_) {}
+            } catch (error) {
+                setLeaderboardStatus(`Saved player settings unavailable: ${error.message}`, true);
+            }
 
             document.getElementById('start-btn').addEventListener('click', e => { e.stopPropagation(); start(); });
             document.getElementById('restart-btn').addEventListener('click', e => { e.stopPropagation(); start(); });
             document.getElementById('photo-btn').addEventListener('click', e => { e.stopPropagation(); openPhotoPicker(); });
             document.getElementById('photo-over-btn').addEventListener('click', e => { e.stopPropagation(); openPhotoPicker(); });
-            game.addEventListener('pointerdown', () => flap());
+            pauseButton.addEventListener('click', e => { e.stopPropagation(); togglePause(); });
+            document.getElementById('resume-btn').addEventListener('click', e => { e.stopPropagation(); togglePause(); });
+            game.addEventListener('pointerdown', event => {
+                if (!event.target.closest('button, input, select, label')) flap();
+            });
             window.addEventListener('keydown', e => {
                 if (e.code === 'Space' || e.code === 'ArrowUp') {
-                    e.preventEvent?.();
                     e.preventDefault();
-                    if (!running) start();
+                    if (paused) togglePause();
+                    else if (!running && !startScreen.classList.contains('hidden')) start();
                     else flap();
                 }
             });
@@ -350,6 +548,7 @@
 
             resize();
             reset();
+            void loadLeaderboard();
             requestAnimationFrame(loop);
         })();
     </script>
