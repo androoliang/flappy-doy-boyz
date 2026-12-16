@@ -29,32 +29,6 @@
             overflow: hidden;
             background: linear-gradient(#081225 0 72%, #34384b 72%);
         }
-        #music-panel {
-            flex: none;
-            width: 200px;
-            color: #e2e8f0;
-            text-align: center;
-        }
-        #music-panel h2 {
-            margin: 0 0 4px;
-            color: #f8fafc;
-            font-size: 14px;
-            line-height: 1.25;
-        }
-        #youtube-player {
-            width: 200px;
-            height: 200px;
-            margin: 0 auto;
-            background: #0b1222;
-        }
-        #music-status {
-            min-height: 28px;
-            margin: 4px 0;
-            color: #cbd5e1;
-            font-size: 11px;
-            line-height: 1.25;
-        }
-        #music-panel a { color: #bfdbfe; font-size: 11px; }
         @media (min-width: 740px), (orientation: landscape) {
             body { flex-direction: row; gap: 16px; }
             #game {
@@ -70,17 +44,6 @@
                 height: min(100dvh, 177.78vw);
             }
             #score { left: 16px; transform: none; }
-            #music-panel {
-                position: fixed;
-                top: 8px;
-                right: 8px;
-                z-index: 8;
-                display: none;
-            }
-            #music-panel.mobile-active { display: block; }
-            #music-panel.mobile-active h2,
-            #music-panel.mobile-active #music-status,
-            #music-panel.mobile-active a { display: none; }
         }
         canvas {
             display: block;
@@ -237,13 +200,6 @@
             </div>
         </section>
     </main>
-    <aside id="music-panel" aria-label="Music video">
-        <h2>The Weeknd — Hong Kong</h2>
-        <div id="youtube-player" aria-label="YouTube music video player"></div>
-        <p id="music-status" role="status">Loading the official YouTube player…</p>
-        <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a>
-    </aside>
-
     <script src="supabase-config.js"></script>
     <script>
         (() => {
@@ -258,8 +214,6 @@
             const bestScoreEl = document.getElementById('best-score');
             const pauseButton = document.getElementById('pause-btn');
             const pauseScreen = document.getElementById('pause-screen');
-            const musicPanel = document.getElementById('music-panel');
-            const musicStatus = document.getElementById('music-status');
             const playerNameInput = document.getElementById('player-name');
             const characterSelect = document.getElementById('character-select');
             const leaderboardLists = [
@@ -274,7 +228,6 @@
                 sparrow: '🐦', chick: '🐤', fox: '🦊', frog: '🐸', panda: '🐼',
                 monkey: '🐵', cat: '🐱', dog: '🐶', rabbit: '🐰', owl: '🦉'
             };
-            const youtubeVideoId = 'hX9S94XsySk';
             const supabase = window.FLAPPY_SUPABASE || {};
             const supabaseUrl = typeof supabase.url === 'string' ? supabase.url.replace(/\/+$/, '') : '';
             const supabaseApiKey = typeof supabase.apiKey === 'string'
@@ -303,82 +256,6 @@
             let stars = [];
             let playerName = 'Player';
             let selectedCharacter = 'sparrow';
-            let youtubePlayer = null;
-            let youtubePlayerReady = false;
-            let youtubePlayRequested = false;
-
-            function isMobilePortrait() {
-                return window.innerWidth < 740 && window.innerHeight > window.innerWidth;
-            }
-
-            function destroyYoutubePlayer() {
-                if (!youtubePlayer) return;
-                if (youtubePlayerReady) youtubePlayer.pauseVideo();
-                youtubePlayer.destroy();
-                youtubePlayer = null;
-                youtubePlayerReady = false;
-                const playerHost = document.getElementById('youtube-player');
-                if (!playerHost || playerHost.tagName !== 'DIV') {
-                    playerHost?.remove();
-                    const newPlayerHost = document.createElement('div');
-                    newPlayerHost.id = 'youtube-player';
-                    newPlayerHost.setAttribute('aria-label', 'YouTube music video player');
-                    musicPanel.insertBefore(newPlayerHost, musicStatus);
-                }
-            }
-
-            function createYoutubePlayer() {
-                if (youtubePlayer || !window.YT || !window.YT.Player) return;
-                youtubePlayer = new window.YT.Player('youtube-player', {
-                    width: 200,
-                    height: 200,
-                    videoId: youtubeVideoId,
-                    playerVars: {
-                        autoplay: 0,
-                        controls: 1,
-                        loop: 1,
-                        playlist: youtubeVideoId,
-                        playsinline: 1,
-                        origin: window.location.origin
-                    },
-                    events: {
-                        onReady(event) {
-                            youtubePlayerReady = true;
-                            if (isMobilePortrait() && !youtubePlayRequested) {
-                                destroyYoutubePlayer();
-                                return;
-                            }
-                            musicStatus.textContent = youtubePlayRequested
-                                ? 'Starting music… Use the YouTube controls if it does not play.'
-                                : 'Press START to play the video.';
-                            if (youtubePlayRequested) event.target.playVideo();
-                        },
-                        onStateChange(event) {
-                            if (event.data === window.YT.PlayerState.PLAYING) {
-                                musicStatus.textContent = 'Now playing. Use the YouTube controls to pause or change volume.';
-                            } else if (event.data === window.YT.PlayerState.PAUSED) {
-                                musicStatus.textContent = 'Playback paused in the YouTube player.';
-                            } else if (event.data === window.YT.PlayerState.ENDED) {
-                                event.target.playVideo();
-                            }
-                        },
-                        onError(event) {
-                            musicStatus.textContent = `YouTube player error (${event.data}).`;
-                        }
-                    }
-                });
-            }
-
-            function syncMobileMusicPanel() {
-                if (!isMobilePortrait()) {
-                    musicPanel.classList.remove('mobile-active');
-                    createYoutubePlayer();
-                    return;
-                }
-                musicPanel.classList.toggle('mobile-active', youtubePlayRequested);
-                if (!youtubePlayRequested && youtubePlayerReady) destroyYoutubePlayer();
-            }
-
             function setLeaderboardStatus(message, isError = false) {
                 for (const status of leaderboardStatuses) {
                     status.textContent = message;
@@ -474,7 +351,6 @@
                 bird.x = width * 0.25;
                 bird.r = 12 * scale;
                 if (!running && bird.y === 0) bird.y = height * 0.42;
-                syncMobileMusicPanel();
             }
 
             function reset() {
@@ -507,15 +383,6 @@
                 pauseButton.classList.remove('hidden');
                 pauseButton.textContent = 'Ⅱ';
                 pauseButton.setAttribute('aria-label', 'Pause game');
-                youtubePlayRequested = true;
-                syncMobileMusicPanel();
-                if (youtubePlayerReady) {
-                    musicStatus.textContent = 'Starting music… Use the YouTube controls if it does not play.';
-                    youtubePlayer.playVideo();
-                } else {
-                    musicStatus.textContent = 'Player is loading. Use its Play control if music does not start automatically.';
-                    createYoutubePlayer();
-                }
                 flap();
                 lastTime = performance.now();
             }
@@ -529,10 +396,6 @@
                 if (!running) return;
                 running = false;
                 paused = false;
-                if (isMobilePortrait()) {
-                    youtubePlayRequested = false;
-                    syncMobileMusicPanel();
-                }
                 pauseButton.classList.add('hidden');
                 pauseScreen.classList.add('hidden');
                 best = Math.max(best, score);
@@ -551,14 +414,6 @@
                 pauseScreen.classList.toggle('hidden', !paused);
                 pauseButton.textContent = paused ? '▶' : 'Ⅱ';
                 pauseButton.setAttribute('aria-label', paused ? 'Resume game' : 'Pause game');
-                if (isMobilePortrait()) {
-                    youtubePlayRequested = !paused;
-                    syncMobileMusicPanel();
-                    if (youtubePlayRequested) {
-                        if (youtubePlayerReady) youtubePlayer.playVideo();
-                        else createYoutubePlayer();
-                    }
-                }
                 if (!paused) lastTime = performance.now();
             }
 
@@ -717,17 +572,6 @@
                 }
             });
             window.addEventListener('resize', resize);
-
-            window.onYouTubeIframeAPIReady = () => {
-                if (!isMobilePortrait() || youtubePlayRequested) createYoutubePlayer();
-            };
-            const youtubeApiScript = document.createElement('script');
-            youtubeApiScript.src = 'https://www.youtube.com/iframe_api';
-            youtubeApiScript.async = true;
-            youtubeApiScript.onerror = () => {
-                musicStatus.textContent = 'Could not load the YouTube player. Check your connection.';
-            };
-            document.head.appendChild(youtubeApiScript);
 
             resize();
             reset();
