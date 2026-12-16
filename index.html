@@ -124,7 +124,6 @@
         }
         button:active { transform: translateY(3px); box-shadow: 0 1px 0 #1e293b; }
         .actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
-        #photo-input { display: none; }
         #gameover-card h2 { margin: 0 0 8px; font-size: 32px; }
     </style>
 </head>
@@ -160,7 +159,6 @@
                 </div>
                 <div class="actions">
                     <button id="start-btn" type="button">START</button>
-                    <button id="photo-btn" type="button">UPLOAD PHOTO</button>
                 </div>
                 <p id="leaderboard-status-start" class="leaderboard-status" role="status"></p>
                 <section class="leaderboard" aria-labelledby="leaderboard-title-start">
@@ -192,7 +190,6 @@
                 <button id="resume-btn" type="button">RESUME</button>
             </div>
         </section>
-        <input type="file" id="photo-input" accept="image/*">
     </main>
 
     <script src="supabase-config.js"></script>
@@ -207,7 +204,6 @@
             const finalScoreEl = document.getElementById('final-score');
             const lowScoreMessage = document.getElementById('low-score-message');
             const bestScoreEl = document.getElementById('best-score');
-            const photoInput = document.getElementById('photo-input');
             const pauseButton = document.getElementById('pause-btn');
             const soundButton = document.getElementById('sound-btn');
             const pauseScreen = document.getElementById('pause-screen');
@@ -262,7 +258,6 @@
             let pipes = [];
             let lastTime = 0;
             let spawnTimer = 0;
-            let avatar = null;
             let cloudOffset = 0;
             let playerName = 'Player';
             let selectedCharacter = 'sparrow';
@@ -607,15 +602,10 @@
                 ctx.beginPath();
                 ctx.arc(0, 0, bird.r, 0, Math.PI * 2);
                 ctx.clip();
-                if (avatar) {
-                    const size = bird.r * 2;
-                    ctx.drawImage(avatar, -bird.r, -bird.r, size, size);
-                } else {
-                    ctx.font = `${bird.r * 1.8}px Arial`;
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    ctx.fillText(characterEmojis[selectedCharacter] || '🐦', 0, 1);
-                }
+                ctx.font = `${bird.r * 1.8}px Arial`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(characterEmojis[selectedCharacter] || '🐦', 0, 1);
                 ctx.restore();
 
                 ctx.strokeStyle = '#1e293b';
@@ -633,39 +623,16 @@
                 requestAnimationFrame(loop);
             }
 
-            function openPhotoPicker() { photoInput.click(); }
-            photoInput.addEventListener('change', () => {
-                const file = photoInput.files && photoInput.files[0];
-                if (!file || !file.type.startsWith('image/')) return;
-                const reader = new FileReader();
-                reader.onload = () => {
-                    const image = new Image();
-                    image.onload = () => {
-                        avatar = image;
-                        localStorage.setItem('flappy_doy_boyz_photo', String(reader.result));
-                    };
-                    image.src = reader.result;
-                };
-                reader.readAsDataURL(file);
-            });
-
             try {
                 playerNameInput.value = localStorage.getItem('flappy_doy_boyz_name') || 'Player';
                 const savedCharacter = localStorage.getItem('flappy_doy_boyz_character');
                 if (savedCharacter && characterEmojis[savedCharacter]) characterSelect.value = savedCharacter;
-                const savedPhoto = localStorage.getItem('flappy_doy_boyz_photo');
-                if (savedPhoto) {
-                    const image = new Image();
-                    image.onload = () => { avatar = image; };
-                    image.src = savedPhoto;
-                }
             } catch (error) {
                 setLeaderboardStatus(`Saved player settings unavailable: ${error.message}`, true);
             }
 
             document.getElementById('start-btn').addEventListener('click', e => { e.stopPropagation(); start(); });
             document.getElementById('restart-btn').addEventListener('click', e => { e.stopPropagation(); start(); });
-            document.getElementById('photo-btn').addEventListener('click', e => { e.stopPropagation(); openPhotoPicker(); });
             pauseButton.addEventListener('click', e => { e.stopPropagation(); togglePause(); });
             soundButton.addEventListener('click', e => { e.stopPropagation(); toggleAnimalSound(); });
             document.getElementById('resume-btn').addEventListener('click', e => { e.stopPropagation(); togglePause(); });
