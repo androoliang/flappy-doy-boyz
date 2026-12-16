@@ -4,7 +4,9 @@ A browser-based Flappy Bird-style game hosted on GitHub Pages.
 
 The game includes a visible YouTube player for The Weeknd's "Hong Kong." Press
 START to begin playback; the video loops, and the YouTube controls remain
-available. If the browser blocks playback from START, press Play in the player.
+available. On portrait phones, the minimum-size player appears in the upper
+right while playing; it is paused and removed when the game is paused or over.
+If the browser blocks playback from START, press Play in the player.
 
 ## Shared top-10 leaderboard setup
 
