@@ -27,7 +27,7 @@
             max-width: 100vw;
             aspect-ratio: 9 / 16;
             overflow: hidden;
-            background: linear-gradient(#081225 0 72%, #34384b 72%);
+            background: #081225 url("assets/flappy-background.gif") center / cover no-repeat;
         }
         @media (min-width: 740px), (orientation: landscape) {
             body { flex-direction: row; gap: 16px; }
@@ -253,7 +253,6 @@
             let pipes = [];
             let lastTime = 0;
             let spawnTimer = 0;
-            let stars = [];
             let playerName = 'Player';
             let selectedCharacter = 'sparrow';
             function setLeaderboardStatus(message, isError = false) {
@@ -332,16 +331,6 @@
                 width = rect.width;
                 height = rect.height;
                 scale = Math.min(width / 288, height / 512);
-                const skyHeight = Math.max(0, height - 112 * scale);
-                const starCount = Math.max(50, Math.round(width * skyHeight / 1800));
-                stars = Array.from({ length: starCount }, () => ({
-                    x: Math.random() * width,
-                    y: Math.random() * skyHeight,
-                    radius: (Math.random() * 1.3 + 0.45) * scale,
-                    phase: Math.random() * Math.PI * 2,
-                    opacity: Math.random() * 0.35 + 0.45,
-                    bright: Math.random() > 0.94
-                }));
                 const dpr = Math.min(window.devicePixelRatio || 1, 2);
                 canvas.width = Math.round(width * dpr);
                 canvas.height = Math.round(height * dpr);
@@ -455,43 +444,8 @@
                 if (bird.y - bird.r < 0 || bird.y + bird.r > height - 112 * scale) endGame();
             }
 
-            function drawMoon() {
-                const x = width * 0.78;
-                const y = height * 0.17;
-                const radius = 18 * scale;
-                ctx.save();
-                ctx.shadowColor = 'rgba(255, 239, 190, 0.45)';
-                ctx.shadowBlur = 10 * scale;
-                ctx.fillStyle = '#fff0c4';
-                ctx.beginPath();
-                ctx.arc(x, y, radius, Math.PI / 2, Math.PI * 1.5);
-                ctx.quadraticCurveTo(x + radius * 0.45, y - radius * 0.05, x, y + radius);
-                ctx.closePath();
-                ctx.fill();
-                ctx.restore();
-            }
-
-            function drawStars(time) {
-                for (const star of stars) {
-                    ctx.globalAlpha = star.opacity * (0.75 + 0.25 * Math.sin(time * 0.0015 + star.phase));
-                    ctx.fillStyle = star.bright ? '#fff1c8' : '#dce8ff';
-                    ctx.beginPath();
-                    ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-                ctx.globalAlpha = 1;
-            }
-
-            function draw(time) {
+            function draw() {
                 ctx.clearRect(0, 0, width, height);
-                const sky = ctx.createLinearGradient(0, 0, 0, height);
-                sky.addColorStop(0, '#081225');
-                sky.addColorStop(0.55, '#142747');
-                sky.addColorStop(1, '#293653');
-                ctx.fillStyle = sky;
-                ctx.fillRect(0, 0, width, height);
-                drawMoon();
-                drawStars(time);
 
                 for (const pipe of pipes) {
                     ctx.fillStyle = '#347a58';
@@ -544,7 +498,7 @@
                 const dt = Math.min((time - lastTime) / 1000 || 0, 0.033);
                 lastTime = time;
                 update(dt);
-                draw(time);
+                draw();
                 requestAnimationFrame(loop);
             }
 

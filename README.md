@@ -1,6 +1,7 @@
 # Flappy Doy Boyz
 
-A browser-based Flappy Bird-style game hosted on GitHub Pages.
+A browser-based Flappy Bird-style game with an animated background, hosted on
+GitHub Pages.
 
 ## Shared top-10 leaderboard setup
 
