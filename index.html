@@ -8,6 +8,9 @@
         html, body { width: 100%; height: 100%; }
         * { box-sizing: border-box; }
         body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
             margin: 0;
             overflow: hidden;
             font-family: Arial, sans-serif;
@@ -16,9 +19,8 @@
         }
         #game {
             position: relative;
-            width: 100vw;
-            height: 100dvh;
-            min-height: 480px;
+            width: min(100vw, 56.25dvh);
+            height: min(100dvh, 177.78vw);
             overflow: hidden;
             background: linear-gradient(#70c5ce 0 72%, #ded895 72%);
         }
@@ -229,6 +231,7 @@
             let score = 0;
             let best = Number(localStorage.getItem('flappy_doy_boyz_best') || 0);
             let bird = { x: 0, y: 0, vy: 0, r: 20 };
+            let scale = 1;
             let pipes = [];
             let lastTime = 0;
             let spawnTimer = 0;
@@ -312,13 +315,15 @@
                 const rect = game.getBoundingClientRect();
                 width = rect.width;
                 height = rect.height;
+                scale = Math.min(width / 288, height / 512);
                 const dpr = Math.min(window.devicePixelRatio || 1, 2);
                 canvas.width = Math.round(width * dpr);
                 canvas.height = Math.round(height * dpr);
                 canvas.style.width = width + 'px';
                 canvas.style.height = height + 'px';
                 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-                bird.x = width * 0.28;
+                bird.x = width * 0.25;
+                bird.r = 12 * scale;
                 if (!running && bird.y === 0) bird.y = height * 0.42;
             }
 
@@ -358,7 +363,7 @@
 
             function flap() {
                 if (!running || paused) return;
-                bird.vy = -430;
+                bird.vy = -280 * scale;
             }
 
             function endGame() {
@@ -386,24 +391,25 @@
             }
 
             function spawnPipe() {
-                const gap = Math.max(150, Math.min(190, height * 0.23));
-                const margin = 70;
-                const top = margin + Math.random() * Math.max(1, height - gap - margin * 2);
-                pipes.push({ x: width + 60, top, gap, width: 72, passed: false });
+                const gap = 100 * scale;
+                const margin = 50 * scale;
+                const groundHeight = 112 * scale;
+                const top = margin + Math.random() * Math.max(1, height - groundHeight - gap - margin * 2);
+                pipes.push({ x: width + 8 * scale, top, gap, width: 52 * scale, passed: false });
             }
 
             function update(dt) {
                 if (!running || paused) return;
-                bird.vy += 980 * dt;
+                bird.vy += 900 * scale * dt;
                 bird.y += bird.vy * dt;
 
                 spawnTimer -= dt;
                 if (spawnTimer <= 0) {
                     spawnPipe();
-                    spawnTimer = 1.25;
+                    spawnTimer = 1.5;
                 }
 
-                const speed = Math.max(170, width * 0.22);
+                const speed = 120 * scale;
                 for (const pipe of pipes) {
                     pipe.x -= speed * dt;
                     if (!pipe.passed && pipe.x + pipe.width < bird.x) {
@@ -419,7 +425,7 @@
                 }
                 pipes = pipes.filter(pipe => pipe.x + pipe.width > -10);
 
-                if (bird.y - bird.r < 0 || bird.y + bird.r > height - 34) endGame();
+                if (bird.y - bird.r < 0 || bird.y + bird.r > height - 112 * scale) endGame();
             }
 
             function drawCloud(x, y, scale) {
@@ -446,28 +452,29 @@
                 for (const pipe of pipes) {
                     ctx.fillStyle = '#55aa33';
                     ctx.strokeStyle = '#1e293b';
-                    ctx.lineWidth = 4;
+                    ctx.lineWidth = 4 * scale;
                     ctx.fillRect(pipe.x, 0, pipe.width, pipe.top);
                     ctx.strokeRect(pipe.x, 0, pipe.width, pipe.top);
-                    ctx.fillRect(pipe.x - 8, pipe.top - 26, pipe.width + 16, 26);
-                    ctx.strokeRect(pipe.x - 8, pipe.top - 26, pipe.width + 16, 26);
+                    ctx.fillRect(pipe.x - 8 * scale, pipe.top - 26 * scale, pipe.width + 16 * scale, 26 * scale);
+                    ctx.strokeRect(pipe.x - 8 * scale, pipe.top - 26 * scale, pipe.width + 16 * scale, 26 * scale);
 
                     const bottomY = pipe.top + pipe.gap;
                     ctx.fillRect(pipe.x, bottomY, pipe.width, height - bottomY);
                     ctx.strokeRect(pipe.x, bottomY, pipe.width, height - bottomY);
-                    ctx.fillRect(pipe.x - 8, bottomY, pipe.width + 16, 26);
-                    ctx.strokeRect(pipe.x - 8, bottomY, pipe.width + 16, 26);
+                    ctx.fillRect(pipe.x - 8 * scale, bottomY, pipe.width + 16 * scale, 26 * scale);
+                    ctx.strokeRect(pipe.x - 8 * scale, bottomY, pipe.width + 16 * scale, 26 * scale);
                 }
 
+                const groundHeight = 112 * scale;
                 ctx.fillStyle = '#ded895';
-                ctx.fillRect(0, height - 34, width, 34);
+                ctx.fillRect(0, height - groundHeight, width, groundHeight);
                 ctx.fillStyle = '#73bf2e';
-                ctx.fillRect(0, height - 34, width, 7);
+                ctx.fillRect(0, height - groundHeight, width, 7 * scale);
                 ctx.strokeStyle = '#1e293b';
-                ctx.lineWidth = 3;
+                ctx.lineWidth = 3 * scale;
                 ctx.beginPath();
-                ctx.moveTo(0, height - 34);
-                ctx.lineTo(width, height - 34);
+                ctx.moveTo(0, height - groundHeight);
+                ctx.lineTo(width, height - groundHeight);
                 ctx.stroke();
 
                 ctx.save();
@@ -488,7 +495,7 @@
                 ctx.restore();
 
                 ctx.strokeStyle = '#1e293b';
-                ctx.lineWidth = 4;
+                ctx.lineWidth = 4 * scale;
                 ctx.beginPath();
                 ctx.arc(bird.x, bird.y, bird.r, 0, Math.PI * 2);
                 ctx.stroke();
