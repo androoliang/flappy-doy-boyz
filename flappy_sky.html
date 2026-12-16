@@ -43,8 +43,20 @@
         }
         #pause-btn {
             position: absolute;
-            top: 16px;
+            top: auto;
+            bottom: 16px;
             right: 16px;
+            z-index: 4;
+            width: 48px;
+            height: 48px;
+            padding: 0;
+            font-size: 22px;
+            background: #fef08a;
+        }
+        #sound-btn {
+            position: absolute;
+            bottom: 16px;
+            left: 16px;
             z-index: 4;
             width: 48px;
             height: 48px;
@@ -121,6 +133,7 @@
         <canvas id="canvas"></canvas>
         <div id="score" aria-live="polite">0</div>
         <button id="pause-btn" class="hidden" type="button" aria-label="Pause game" title="Pause game">Ⅱ</button>
+        <button id="sound-btn" class="hidden" type="button" aria-label="Mute animal sounds" title="Mute animal sounds" aria-pressed="true">🔊</button>
 
         <section id="start-screen" class="overlay">
             <div class="card">
@@ -161,10 +174,10 @@
             <div id="gameover-card" class="card">
                 <h2>GAME OVER</h2>
                 <p><span id="final-player">Player</span> — Score: <strong id="final-score">0</strong> &nbsp; Best: <strong id="best-score">0</strong></p>
+                <p id="low-score-message" class="hidden">Get better!</p>
                 <p id="leaderboard-status-over" class="leaderboard-status" role="status"></p>
                 <div class="actions">
                     <button id="restart-btn" type="button">PLAY AGAIN</button>
-                    <button id="photo-over-btn" type="button">CHANGE PHOTO</button>
                 </div>
                 <section class="leaderboard" aria-labelledby="leaderboard-title-over">
                     <h2 id="leaderboard-title-over">TOP 10 PLAYERS</h2>
@@ -192,9 +205,11 @@
             const gameoverScreen = document.getElementById('gameover-screen');
             const scoreEl = document.getElementById('score');
             const finalScoreEl = document.getElementById('final-score');
+            const lowScoreMessage = document.getElementById('low-score-message');
             const bestScoreEl = document.getElementById('best-score');
             const photoInput = document.getElementById('photo-input');
             const pauseButton = document.getElementById('pause-btn');
+            const soundButton = document.getElementById('sound-btn');
             const pauseScreen = document.getElementById('pause-screen');
             const playerNameInput = document.getElementById('player-name');
             const characterSelect = document.getElementById('character-select');
@@ -209,6 +224,18 @@
             const characterEmojis = {
                 sparrow: '🐦', chick: '🐤', fox: '🦊', frog: '🐸', panda: '🐼',
                 monkey: '🐵', cat: '🐱', dog: '🐶', rabbit: '🐰', owl: '🦉'
+            };
+            const animalCalls = {
+                sparrow: { interval: 1900, notes: [[0, 0.12, 1900, 2700, 'sine'], [0.17, 0.12, 2400, 3200, 'sine'], [0.36, 0.1, 2100, 2900, 'sine']] },
+                chick: { interval: 1700, notes: [[0, 0.15, 1500, 2050, 'sine'], [0.26, 0.16, 1700, 2250, 'sine']] },
+                fox: { interval: 2700, notes: [[0, 0.22, 700, 1250, 'triangle'], [0.31, 0.28, 1200, 520, 'sawtooth']] },
+                frog: { interval: 2400, notes: [[0, 0.28, 260, 175, 'sawtooth'], [0.36, 0.32, 235, 155, 'sawtooth']] },
+                panda: { interval: 2900, notes: [[0, 0.3, 250, 185, 'triangle'], [0.42, 0.24, 310, 220, 'triangle']] },
+                monkey: { interval: 2200, notes: [[0, 0.1, 550, 900, 'square'], [0.14, 0.1, 820, 620, 'sawtooth'], [0.29, 0.12, 1050, 720, 'square'], [0.46, 0.16, 680, 420, 'triangle']] },
+                cat: { interval: 3000, notes: [[0, 0.34, 520, 820, 'sawtooth'], [0.34, 0.32, 820, 390, 'sawtooth']] },
+                dog: { interval: 2100, notes: [[0, 0.12, 390, 180, 'square'], [0.23, 0.13, 350, 155, 'square'], [0.48, 0.12, 410, 190, 'square']] },
+                rabbit: { interval: 2300, notes: [[0, 0.1, 1750, 1180, 'sine'], [0.19, 0.09, 1900, 1350, 'sine']] },
+                owl: { interval: 3200, notes: [[0, 0.36, 460, 385, 'sine'], [0.43, 0.48, 365, 285, 'sine']] }
             };
             const supabase = window.FLAPPY_SUPABASE || {};
             const supabaseUrl = typeof supabase.url === 'string' ? supabase.url.replace(/\/+$/, '') : '';
@@ -239,6 +266,94 @@
             let cloudOffset = 0;
             let playerName = 'Player';
             let selectedCharacter = 'sparrow';
+            let audioContext = null;
+            let animalTrackGain = null;
+            let animalTrackTimer = null;
+            let animalSoundEnabled = true;
+
+            function showAnimalAudioError(error) {
+                const message = `Animal sounds unavailable: ${error.message || 'audio could not start.'}`;
+                soundButton.disabled = true;
+                soundButton.textContent = '!';
+                soundButton.title = message;
+                soundButton.setAttribute('aria-label', message);
+            }
+
+            function playAnimalCall(call) {
+                const now = audioContext.currentTime;
+                for (const [offset, duration, startFrequency, endFrequency, waveform] of call.notes) {
+                    const startAt = now + offset;
+                    const oscillator = audioContext.createOscillator();
+                    const envelope = audioContext.createGain();
+                    oscillator.type = waveform;
+                    oscillator.frequency.setValueAtTime(startFrequency, startAt);
+                    oscillator.frequency.exponentialRampToValueAtTime(endFrequency, startAt + duration);
+                    envelope.gain.setValueAtTime(0.0001, startAt);
+                    envelope.gain.exponentialRampToValueAtTime(0.055, startAt + Math.min(0.025, duration / 4));
+                    envelope.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+                    oscillator.connect(envelope);
+                    envelope.connect(animalTrackGain);
+                    oscillator.start(startAt);
+                    oscillator.stop(startAt + duration + 0.01);
+                }
+            }
+
+            function scheduleAnimalCall() {
+                if (!running || paused || !animalSoundEnabled) return;
+                const call = animalCalls[selectedCharacter] || animalCalls.sparrow;
+                playAnimalCall(call);
+                animalTrackTimer = window.setTimeout(
+                    scheduleAnimalCall,
+                    call.interval + Math.random() * 650
+                );
+            }
+
+            function stopAnimalTrack() {
+                if (animalTrackTimer !== null) {
+                    window.clearTimeout(animalTrackTimer);
+                    animalTrackTimer = null;
+                }
+                if (animalTrackGain && audioContext) {
+                    animalTrackGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.04);
+                }
+            }
+
+            function startAnimalTrack() {
+                if (!animalSoundEnabled || !running || paused) return;
+                const AudioContextType = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextType) {
+                    showAnimalAudioError(new Error('Web Audio is not supported in this browser.'));
+                    return;
+                }
+                try {
+                    if (!audioContext) {
+                        audioContext = new AudioContextType();
+                        animalTrackGain = audioContext.createGain();
+                        animalTrackGain.gain.value = 0;
+                        animalTrackGain.connect(audioContext.destination);
+                    }
+                    const resume = audioContext.state === 'suspended'
+                        ? audioContext.resume()
+                        : Promise.resolve();
+                    resume.then(() => {
+                        if (!running || paused || !animalSoundEnabled) return;
+                        animalTrackGain.gain.setTargetAtTime(0.22, audioContext.currentTime, 0.04);
+                        scheduleAnimalCall();
+                    }).catch(showAnimalAudioError);
+                } catch (error) {
+                    showAnimalAudioError(error);
+                }
+            }
+
+            function toggleAnimalSound() {
+                animalSoundEnabled = !animalSoundEnabled;
+                soundButton.textContent = animalSoundEnabled ? '🔊' : '🔇';
+                soundButton.setAttribute('aria-label', animalSoundEnabled ? 'Mute animal sounds' : 'Unmute animal sounds');
+                soundButton.title = animalSoundEnabled ? 'Mute animal sounds' : 'Unmute animal sounds';
+                soundButton.setAttribute('aria-pressed', String(animalSoundEnabled));
+                if (animalSoundEnabled) startAnimalTrack();
+                else stopAnimalTrack();
+            }
 
             function setLeaderboardStatus(message, isError = false) {
                 for (const status of leaderboardStatuses) {
@@ -355,8 +470,10 @@
                 gameoverScreen.classList.add('hidden');
                 pauseScreen.classList.add('hidden');
                 pauseButton.classList.remove('hidden');
+                soundButton.classList.remove('hidden');
                 pauseButton.textContent = 'Ⅱ';
                 pauseButton.setAttribute('aria-label', 'Pause game');
+                startAnimalTrack();
                 flap();
                 lastTime = performance.now();
             }
@@ -370,11 +487,14 @@
                 if (!running) return;
                 running = false;
                 paused = false;
+                stopAnimalTrack();
                 pauseButton.classList.add('hidden');
+                soundButton.classList.add('hidden');
                 pauseScreen.classList.add('hidden');
                 best = Math.max(best, score);
                 localStorage.setItem('flappy_doy_boyz_best', String(best));
                 finalScoreEl.textContent = String(score);
+                lowScoreMessage.classList.toggle('hidden', score >= 10);
                 bestScoreEl.textContent = String(best);
                 document.getElementById('final-player').textContent = playerName;
                 gameoverScreen.classList.remove('hidden');
@@ -387,7 +507,11 @@
                 pauseScreen.classList.toggle('hidden', !paused);
                 pauseButton.textContent = paused ? '▶' : 'Ⅱ';
                 pauseButton.setAttribute('aria-label', paused ? 'Resume game' : 'Pause game');
-                if (!paused) lastTime = performance.now();
+                if (paused) stopAnimalTrack();
+                else {
+                    lastTime = performance.now();
+                    startAnimalTrack();
+                }
             }
 
             function spawnPipe() {
@@ -542,8 +666,8 @@
             document.getElementById('start-btn').addEventListener('click', e => { e.stopPropagation(); start(); });
             document.getElementById('restart-btn').addEventListener('click', e => { e.stopPropagation(); start(); });
             document.getElementById('photo-btn').addEventListener('click', e => { e.stopPropagation(); openPhotoPicker(); });
-            document.getElementById('photo-over-btn').addEventListener('click', e => { e.stopPropagation(); openPhotoPicker(); });
             pauseButton.addEventListener('click', e => { e.stopPropagation(); togglePause(); });
+            soundButton.addEventListener('click', e => { e.stopPropagation(); toggleAnimalSound(); });
             document.getElementById('resume-btn').addEventListener('click', e => { e.stopPropagation(); togglePause(); });
             game.addEventListener('pointerdown', event => {
                 if (!event.target.closest('button, input, select, label')) flap();
